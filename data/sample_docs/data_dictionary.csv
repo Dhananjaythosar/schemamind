@@ -1,0 +1,25 @@
+table_name,column_name,data_type,nullable,description,domain,layer
+publish.property_master,property_sk,BIGINT,NO,Surrogate key,Property,Publish
+publish.property_master,property_bk,STRING,NO,Business key,Property,Publish
+publish.property_master,property_name,STRING,YES,Display name,Property,Publish
+publish.property_master,property_type,STRING,NO,Asset type,Property,Publish
+publish.property_master,city,STRING,YES,City,Property,Publish
+publish.property_master,state,STRING,YES,US state code,Property,Publish
+publish.property_master,is_current,BOOLEAN,NO,SCD2 current flag,Property,Publish
+publish.loan_fact,loan_sk,BIGINT,NO,Surrogate key,Loan,Publish
+publish.loan_fact,loan_bk,STRING,NO,Business key,Loan,Publish
+publish.loan_fact,property_sk,BIGINT,YES,FK to property_master,Loan,Publish
+publish.loan_fact,account_sk,BIGINT,YES,FK to account_master (borrower),Loan,Publish
+publish.loan_fact,loan_amount,"DECIMAL(18,2)",YES,Original loan amount USD,Loan,Publish
+publish.loan_fact,origination_date,DATE,YES,Origination date,Loan,Publish
+publish.loan_fact,loan_status,STRING,NO,Active/PaidOff/Default,Loan,Publish
+publish.sales_fact,sales_sk,BIGINT,NO,Surrogate key,Sales,Publish
+publish.sales_fact,property_sk,BIGINT,YES,FK to property_master,Sales,Publish
+publish.sales_fact,sale_price,"DECIMAL(18,2)",YES,Sale price USD,Sales,Publish
+publish.sales_fact,sale_date,DATE,YES,Closing date,Sales,Publish
+publish.sales_fact,buyer_account_sk,BIGINT,YES,FK to account_master,Sales,Publish
+audit.reconciliation_exceptions,exception_id,BIGINT,NO,Exception id,MDM,Audit
+audit.reconciliation_exceptions,domain,STRING,NO,party/property/loan,MDM,Audit
+audit.reconciliation_exceptions,business_key,STRING,NO,Mismatched BK,MDM,Audit
+audit.reconciliation_exceptions,check_type,STRING,NO,schema/hash/aggregate,MDM,Audit
+audit.reconciliation_exceptions,detected_ts,TIMESTAMP,NO,When detected,MDM,Audit
