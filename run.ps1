@@ -1,4 +1,4 @@
-# Start SchemaMind (Streamlit)
+# Start SchemaMind
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
@@ -8,12 +8,14 @@ if (-not (Test-Path $venvPython)) {
     python -m venv .venv
     & $venvPython -m pip install --upgrade pip
     & $venvPython -m pip install -r requirements.txt
+} else {
+    & $venvPython -m pip install -r requirements.txt -q
 }
 
 if (-not (Test-Path ".env")) {
     Copy-Item ".env.example" ".env"
-    Write-Host "Created .env from .env.example — add your OPENAI_API_KEY, then re-run."
-    exit 1
+    Write-Host "Created .env from .env.example"
 }
 
-& $venvPython -m streamlit run app.py
+Write-Host "SchemaMind → http://127.0.0.1:8501"
+& $venvPython -m uvicorn app:app --host 127.0.0.1 --port 8501

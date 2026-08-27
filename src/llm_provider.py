@@ -1,4 +1,4 @@
-"""LLM / embedding factory — Ollama (free local) or OpenAI (paid API)."""
+"""LLM and embedding providers (Ollama or OpenAI)."""
 
 from __future__ import annotations
 

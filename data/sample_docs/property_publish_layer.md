@@ -1,6 +1,3 @@
-# Sample data-engineering knowledge base for the RAG demo.
-# Fictional / anonymized — safe to put on GitHub.
-
 ---
 title: Platinum Property Publish Layer
 domain: Property

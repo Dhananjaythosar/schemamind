@@ -1,4 +1,5 @@
-streamlit>=1.32.0
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
 langchain>=0.3.0
 langchain-ollama>=0.2.0
 langchain-openai>=0.2.0
@@ -8,5 +9,3 @@ faiss-cpu>=1.8.0
 python-dotenv>=1.0.0
 pandas>=2.0.0
 pytest>=8.0.0
-
-# openai package only needed if LLM_PROVIDER=openai

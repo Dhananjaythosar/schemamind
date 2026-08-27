@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SchemaMind</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="hero">
+      <div>
+        <h1 class="brand">SchemaMind</h1>
+        <p class="tag">Chat with your pipeline docs · grounded RAG answers</p>
+      </div>
+      <div id="statusBadge" class="badge">Checking setup…</div>
+    </header>
+
+    <div class="layout">
+      <aside class="panel">
+        <h2>Controls</h2>
+        <label for="model">Chat model</label>
+        <select id="model"></select>
+
+        <label for="topK">Retrieved chunks (k)</label>
+        <select id="topK">
+          <option>2</option>
+          <option selected>4</option>
+          <option>6</option>
+          <option>8</option>
+        </select>
+
+        <button class="btn secondary block" id="rebuildBtn">Rebuild FAISS index</button>
+        <button class="btn secondary block" id="clearBtn">Clear chat</button>
+
+        <h2 style="margin-top:18px">Suggested questions</h2>
+        <div id="samples" class="stack"></div>
+
+        <h2 style="margin-top:18px">Indexed documents</h2>
+        <ul id="docs" class="file-list"></ul>
+        <p class="hint" id="setupHint"></p>
+      </aside>
+
+      <main class="panel">
+        <div id="chat" class="chat"></div>
+        <div class="composer">
+          <input id="question" type="text" placeholder="Ask about schemas, lineage, runbooks, ownership…" />
+          <button class="btn" id="askBtn">Ask</button>
+        </div>
+        <div id="status" class="status"></div>
+      </main>
+    </div>
+
+    <section class="panel contact">
+      <h2>Contact us</h2>
+      <div class="contact-actions">
+        <a class="btn contact-btn" href="tel:+918390833406">Phone · 8390833406</a>
+        <a class="btn contact-btn" href="mailto:dhananjaythosar2002@gmail.com">Email · dhananjaythosar2002@gmail.com</a>
+      </div>
+    </section>
+
+    <footer class="footer">© DJ - Dhananjay</footer>
+  </div>
+
+  <script>
+    const chatEl = document.getElementById("chat");
+    const statusEl = document.getElementById("status");
+    const badgeEl = document.getElementById("statusBadge");
+    const modelEl = document.getElementById("model");
+    const topKEl = document.getElementById("topK");
+    const questionEl = document.getElementById("question");
+    const samplesEl = document.getElementById("samples");
+    const docsEl = document.getElementById("docs");
+    const setupHintEl = document.getElementById("setupHint");
+
+    function setStatus(text, kind = "") {
+      statusEl.textContent = text || "";
+      statusEl.className = "status" + (kind ? " " + kind : "");
+    }
+
+    function addMessage(role, body, sources = []) {
+      const div = document.createElement("div");
+      div.className = "msg " + role;
+      const who = document.createElement("div");
+      who.className = "who";
+      who.textContent = role === "user" ? "You" : "SchemaMind";
+      const content = document.createElement("div");
+      content.className = "body";
+      content.textContent = body;
+      div.appendChild(who);
+      div.appendChild(content);
+      if (sources.length) {
+        const src = document.createElement("div");
+        src.className = "sources";
+        src.textContent = "Sources: " + sources.map(s => s.source).join(", ");
+        div.appendChild(src);
+      }
+      chatEl.appendChild(div);
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    async function loadStatus() {
+      const res = await fetch("/api/status");
+      const data = await res.json();
+      badgeEl.textContent = data.ready ? data.message : data.message;
+      badgeEl.className = "badge " + (data.ready ? "ok" : "bad");
+      modelEl.innerHTML = "";
+      (data.models || []).forEach(m => {
+        const opt = document.createElement("option");
+        opt.value = m;
+        opt.textContent = m;
+        if (m === data.default_model || m.startsWith(data.default_model)) opt.selected = true;
+        modelEl.appendChild(opt);
+      });
+      samplesEl.innerHTML = "";
+      (data.sample_questions || []).forEach(q => {
+        const btn = document.createElement("button");
+        btn.className = "btn sample block";
+        btn.textContent = q;
+        btn.onclick = () => ask(q);
+        samplesEl.appendChild(btn);
+      });
+      docsEl.innerHTML = "";
+      (data.docs || []).forEach(name => {
+        const li = document.createElement("li");
+        li.textContent = name;
+        docsEl.appendChild(li);
+      });
+      setupHintEl.textContent = data.ready
+        ? (data.index_ready ? "Index ready." : "Index will build on first question.")
+        : "Ensure Ollama is running with nomic-embed-text and llama3.2, then refresh.";
+      return data;
+    }
+
+    async function ask(question) {
+      const q = (question || questionEl.value || "").trim();
+      if (!q) return;
+      questionEl.value = "";
+      addMessage("user", q);
+      setStatus("Retrieving docs and generating answer…", "working");
+      document.getElementById("askBtn").disabled = true;
+      try {
+        const res = await fetch("/api/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            question: q,
+            model: modelEl.value,
+            top_k: Number(topKEl.value),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Ask failed");
+        addMessage("assistant", data.answer, data.sources || []);
+        setStatus("Done.");
+      } catch (err) {
+        setStatus(err.message || String(err), "error");
+        addMessage("assistant", "Error: " + (err.message || String(err)));
+      } finally {
+        document.getElementById("askBtn").disabled = false;
+      }
+    }
+
+    document.getElementById("askBtn").onclick = () => ask();
+    questionEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") ask();
+    });
+    document.getElementById("clearBtn").onclick = () => {
+      chatEl.innerHTML = "";
+      setStatus("");
+    };
+    document.getElementById("rebuildBtn").onclick = async () => {
+      setStatus("Rebuilding FAISS index…", "working");
+      try {
+        const res = await fetch("/api/rebuild-index", { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Rebuild failed");
+        setStatus("Index rebuilt (" + data.vectors + " vectors).");
+        await loadStatus();
+      } catch (err) {
+        setStatus(err.message || String(err), "error");
+      }
+    };
+
+    loadStatus();
+  </script>
+</body>
+</html>

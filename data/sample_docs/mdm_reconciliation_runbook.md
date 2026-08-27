@@ -41,7 +41,7 @@ spark-submit jobs/reconcile_mdm.py \
 - SNS topic `mdm-recon-alerts` notified
 - Do not decommission legacy until 5 consecutive green daily runs
 
-## Common interview / support questions
+## FAQ
 - What does a hash mismatch mean? Same business key, different column values after normalization.
 - Who owns sign-off? Domain data steward + DE lead.
 - Where are exception reports? `audit.reconciliation_exceptions` + Athena view `v_recon_daily`.
